@@ -1,3 +1,4 @@
+using Dalamud.Interface.Utility;
 using Dalamud.Plugin;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
@@ -38,12 +39,18 @@ public class MountListWindow : DalamudWindow, IPluginComponent, IInitializable
         if (!_isOpen)
             return;
 
-        ImGui.SetNextWindowSizeConstraints(new Vector2(1400, 175), new Vector2(1400, float.MaxValue));
-        ImGui.SetNextWindowSize(new Vector2(1400, 620), ImGuiCond.FirstUseEver);
+        var scale = ImGuiHelpers.GlobalScale;
+        ImGui.SetNextWindowSizeConstraints(new Vector2(1400 * scale, 175 * scale), new Vector2(1400 * scale, float.MaxValue));
+        ImGui.SetNextWindowSize(new Vector2(1400 * scale, 620 * scale), ImGuiCond.FirstUseEver);
 
-        if (!ImGui.Begin("WhichMount List", ref _isOpen, ImGuiWindowFlags.NoCollapse))
-            return;
+        if (ImGui.Begin("WhichMount List", ref _isOpen, ImGuiWindowFlags.NoCollapse))
+            DrawTabs();
 
+        ImGui.End();
+    }
+
+    private void DrawTabs()
+    {
         if (ImGui.BeginTabBar("##MountListTabs"))
         {
             var databaseTabFlags = _selectDatabaseTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
@@ -63,8 +70,6 @@ public class MountListWindow : DalamudWindow, IPluginComponent, IInitializable
 
             ImGui.EndTabBar();
         }
-
-        ImGui.End();
     }
 
     public void Release()

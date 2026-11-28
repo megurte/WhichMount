@@ -13,20 +13,14 @@ public unsafe class MountInfoTooltip : IInitializable, IPluginComponent
     private readonly IGameInteropProvider _gameInteropProvider;
     private readonly CacheContainer _cacheContainer;
     private readonly Configuration _configuration;
-    private readonly IDataManager _dataManager;
 
-    private Hook<AgentHUD.Delegates.UpdateTargetInfo> _updateTargetInfoHook;
+    private Hook<AgentHUD.Delegates.UpdateTargetInfo>? _updateTargetInfoHook;
     
-    public MountInfoTooltip(
-        IGameInteropProvider gameInteropProvider, 
-        CacheContainer cacheContainer, 
-        Configuration configuration, 
-        IDataManager dataManager)
+    public MountInfoTooltip(IGameInteropProvider gameInteropProvider, CacheContainer cacheContainer, Configuration configuration)
     {
         _gameInteropProvider = gameInteropProvider;
         _cacheContainer = cacheContainer;
         _configuration = configuration;
-        _dataManager = dataManager;
     }
 
     public void Initialize()
@@ -39,7 +33,7 @@ public unsafe class MountInfoTooltip : IInitializable, IPluginComponent
     
     private void TargetInfoHookHandle(AgentHUD* thisPtr)
     {
-        _updateTargetInfoHook.Original(thisPtr);
+        _updateTargetInfoHook!.Original(thisPtr);
         UpdateMountIconStatus();
     }
 
@@ -55,11 +49,9 @@ public unsafe class MountInfoTooltip : IInitializable, IPluginComponent
         if (chara == null) return;
         
         var mountId = chara->Mount.MountId;
-        if (mountId != 0)
+        if (mountId != 0 && _cacheContainer.TryGetMount(mountId, out var mountModel))
         { 
             var sb = new Lumina.Text.SeStringBuilder();
-            var mountModel = new MountModel(_dataManager, _cacheContainer, mountId, "N/A");
-            mountModel.TryInitData();
             sb.Append($"{mountModel.Name}");
             
             if (_configuration.ShowUnlockedTooltip)
@@ -74,8 +66,7 @@ public unsafe class MountInfoTooltip : IInitializable, IPluginComponent
             if (_configuration.ShowObtainableTooltip)
             {
                 sb.AppendNewLine();
-                var isObtainable = _cacheContainer.GetCachedData(mountId, TargetData.IsObtainable);
-                sb.Append(isObtainable == "1" ? "Obtainable" : "Unobtainable");
+                sb.Append(mountModel.IsObtainable ? "Obtainable" : "Unobtainable");
             }
             
             StatusUtils.AddPermanentStatus(0, 216201, 0, 0, default, sb.ToReadOnlySeString());
@@ -84,8 +75,8 @@ public unsafe class MountInfoTooltip : IInitializable, IPluginComponent
 
     public void Release()
     {
-        _updateTargetInfoHook.Disable();
-        _updateTargetInfoHook.Dispose();
+        _updateTargetInfoHook?.Disable();
+        _updateTargetInfoHook?.Dispose();
     }
 }
 

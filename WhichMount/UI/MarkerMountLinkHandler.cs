@@ -68,7 +68,7 @@ public unsafe class MarkerMountLinkHandler : IPluginComponent, IInitializable
 
     private MountModel? FindMount(uint mountId)
     {
-        return _cacheContainer.MountModels.FirstOrDefault(m => m.Id == mountId);
+        return _cacheContainer.FindMount(mountId);
     }
 
     private void OnChatMessage(IHandleableChatMessage message)

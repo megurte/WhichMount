@@ -35,7 +35,7 @@ public class MountChatLinks : IInitializable
 
     private void OpenInDatabase(uint mountId)
     {
-        var mount = _cacheContainer.MountModels.FirstOrDefault(m => m.Id == mountId);
+        var mount = _cacheContainer.FindMount(mountId);
         if (mount != null)
             OpenDatabaseRequested?.Invoke(mount.Name);
     }
