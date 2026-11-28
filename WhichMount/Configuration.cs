@@ -30,6 +30,7 @@ public class Configuration : IPluginConfiguration
     public bool ShowDatabaseUniqueBGM { get; set; } = true;
     public bool ShowDatabaseMBAvailable { get; set; } = true;
     public bool ShowDatabasePatch { get; set; } = true;
+    public string StoreCurrency { get; set; } = string.Empty;
 
     // Tooltip
     public bool ShowTooltip { get; set; } = true;

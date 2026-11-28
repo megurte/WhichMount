@@ -10,9 +10,12 @@ public class ChatView : IViewBinder
     private readonly Configuration _configuration;
     private readonly MountChatLinks _chatLinks;
     private readonly CacheContainer _cacheContainer;
+    private readonly StorePriceProvider _storePrices;
 
-    public ChatView(IChatGui chatGui, Configuration configuration, MountChatLinks chatLinks, CacheContainer cacheContainer)
+    public ChatView(IChatGui chatGui, Configuration configuration, MountChatLinks chatLinks, CacheContainer cacheContainer,
+                    StorePriceProvider storePrices)
     {
+        _storePrices = storePrices;
         _chatGui = chatGui;
         _configuration = configuration;
         _chatLinks = chatLinks;
@@ -23,6 +26,8 @@ public class ChatView : IViewBinder
     {
         _chatGui.Print(BuildHeader(model));
         _chatGui.Print($"Acquired by: {GetData(model, TargetData.AcquiredBy)}");
+        if (_storePrices.GetConvertedPrice(model) is { } convertedPrice)
+            _chatGui.Print($"{MountTableWidgets.ConvertedPriceLabel} {convertedPrice}");
 
         if (_configuration.ShowMountId)
             _chatGui.Print($"Mount ID: {model.Id}");

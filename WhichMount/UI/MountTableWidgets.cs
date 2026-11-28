@@ -68,6 +68,30 @@ public static class MountTableWidgets
         ImGui.TextWrapped(msg);
     }
 
+    public const string ConvertedPriceLabel = "Converted price:";
+
+    private const string ConvertedPriceTooltip =
+        "This is an approximate price converted from USD.\n" +
+        "The actual price may change depending on the current exchange rate.";
+
+    public static void AddAcquiredByColumn(string acquiredBy, string? convertedPrice)
+    {
+        ImGui.TableNextColumn();
+        ImGui.TextWrapped(acquiredBy);
+        if (convertedPrice == null)
+            return;
+
+        ImGui.Dummy(new Vector2(0, ImGui.GetStyle().ItemSpacing.Y));
+        ImGui.BeginGroup();
+        ImGui.TextDisabled(ConvertedPriceLabel);
+        ImGui.SameLine();
+        ImGui.TextColored(Constants.ConvertedPriceColor, convertedPrice);
+        ImGui.EndGroup();
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(ConvertedPriceTooltip);
+    }
+
     public static void AddUnlockStatusColumn(bool unlocked)
     {
         AddTextColumn(unlocked ? "Unlocked" : "Locked", GetBooleanColor(unlocked), true);

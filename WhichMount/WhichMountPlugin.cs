@@ -30,6 +30,7 @@ public class WhichMountPlugin : IDalamudPlugin
         _container.BindInstance(_configuration);
 
         _container.Bind<CacheContainer>();
+        _container.Bind<StorePriceProvider>();
         _container.Bind<MountItemMap>();
         _container.Bind<NativeMountLinkHandler>();
         _container.Bind<MarkerMountLinkHandler>();

@@ -21,6 +21,7 @@ public class MountDatabaseTab : IInitializable
     [Inject] private ITextureProvider _textureProvider;
     [Inject] private Configuration _configuration;
     [Inject] private MountChatLinks _chatLinks;
+    [Inject] private StorePriceProvider _storePrices;
 
     private enum SortType
     {
@@ -109,6 +110,8 @@ public class MountDatabaseTab : IInitializable
         DrawSortDropdown();
         ImGui.SameLine();
         DrawExpansionDropdown();
+        ImGui.SameLine();
+        DrawCurrencyDropdown();
         RefreshFiltered();
         ImGui.SameLine();
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 50);
@@ -234,13 +237,10 @@ public class MountDatabaseTab : IInitializable
             return;
         }
 
-        var flags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg;
-        var headerHeight = ImGui.GetTextLineHeightWithSpacing();
-        var spacing = ImGui.GetStyle().ItemSpacing.Y;
-        var visibleCount = filtered.Count;
-        var totalHeight = headerHeight + (visibleCount * RowHeight) + spacing;
+        var flags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY;
+        var tableSize = new Vector2(-1, ImGui.GetContentRegionAvail().Y);
 
-        if (ImGui.BeginTable("MountsTable", columnCount, flags, new Vector2(-1, totalHeight)))
+        if (ImGui.BeginTable("MountsTable", columnCount, flags, tableSize))
         {
             ImGui.TableSetupScrollFreeze(0, 1);
 
@@ -248,16 +248,8 @@ public class MountDatabaseTab : IInitializable
 
             DrawTableHeaders();
 
-            var clipper = new ImGuiListClipper();
-            clipper.Begin(filtered.Count, RowHeight);
-            while (clipper.Step())
-            {
-                for (var i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
-                {
-                    DrawTableRow(filtered[i]);
-                }
-            }
-            clipper.End();
+            foreach (var mount in filtered)
+                DrawTableRow(mount);
 
             ImGui.EndTable();
         }
@@ -265,7 +257,7 @@ public class MountDatabaseTab : IInitializable
 
     private void DrawTableRow(MountModel mount)
     {
-        ImGui.TableNextRow();
+        ImGui.TableNextRow(ImGuiTableRowFlags.None, RowHeight);
 
         AddIconColumn(_textureProvider, mount, _chatLinks);
 
@@ -279,7 +271,7 @@ public class MountDatabaseTab : IInitializable
         if (_configuration.ShowDatabasePatch) AddTextColumn(mount.Patch, true);
         if (_configuration.ShowDatabaseUnlockStatus) AddUnlockStatusColumn(mount.IsMountUnlocked);
 
-        AddWrappedTextColumn(mount.AcquiredBy);
+        AddAcquiredByColumn(mount.AcquiredBy, _storePrices.GetConvertedPrice(mount));
     }
 
     private FilterState CurrentFilter()
@@ -400,6 +392,31 @@ public class MountDatabaseTab : IInitializable
 
             ImGui.EndCombo();
         }
+    }
+
+    private void DrawCurrencyDropdown()
+    {
+        ImGui.Text("Store price in:");
+        ImGui.SameLine();
+
+        ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
+        var selected = _storePrices.Selected;
+        if (ImGui.BeginCombo("##StoreCurrency", selected?.Label ?? "None"))
+        {
+            if (ImGui.Selectable("None", selected == null))
+                _storePrices.Select(null);
+
+            foreach (var currency in Currencies.All)
+            {
+                if (ImGui.Selectable(currency.Label, currency == selected))
+                    _storePrices.Select(currency);
+            }
+
+            ImGui.EndCombo();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"Approximate Online Store price converted from USD.\nExchange rates as of {Currencies.RatesDate}, updated with plugin releases.");
     }
 
     private void DrawExpansionDropdown()
