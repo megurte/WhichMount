@@ -2,6 +2,7 @@ using Dalamud.Interface.Textures;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 using WhichMount.ComponentInjector;
 using WhichMount.Models;
 using WhichMount.Utils;
@@ -77,10 +78,11 @@ public class MountTracksTab
 
         DrawMountIcon(_textureProvider, reward.IconId);
         ImGui.SameLine();
-        ImGui.BeginGroup();
-        ImGui.TextUnformatted(reward.Name);
-        ImGui.TextColored(GetBooleanColor(reward.IsMountUnlocked), reward.IsMountUnlocked ? "Unlocked" : "Locked");
-        ImGui.EndGroup();
+        using (ImRaii.Group())
+        {
+            ImGui.TextUnformatted(reward.Name);
+            ImGui.TextColored(GetBooleanColor(reward.IsMountUnlocked), reward.IsMountUnlocked ? "Unlocked" : "Locked");
+        }
 
         ImGui.SameLine(0, 40);
         var collected = track.CollectedCount;
@@ -92,7 +94,8 @@ public class MountTracksTab
     {
         var flags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg;
         var columnCount = track.HasTotems ? 5 : 4;
-        if (!ImGui.BeginTable($"##TrackMounts{track.Reward.Id}", columnCount, flags))
+        using var table = ImRaii.Table($"##TrackMounts{track.Reward.Id}", columnCount, flags);
+        if (!table)
             return;
 
         ImGui.TableSetupColumn("Icon", ImGuiTableColumnFlags.WidthFixed, 64);
@@ -119,8 +122,6 @@ public class MountTracksTab
             if (track.HasTotems) AddTotemColumn(member);
             AddWrappedTextColumn(_cacheContainer.GetCachedData(mount.Id, TargetData.AcquiredBy));
         }
-
-        ImGui.EndTable();
     }
 
     private void AddTotemColumn(MountTrackMemberModel member)
@@ -168,14 +169,13 @@ public class MountTracksTab
 
         if (hovered)
         {
-            ImGui.BeginTooltip();
+            using var tooltip = ImRaii.Tooltip();
             ImGui.Text($"Inventory: {count.Inventory}");
             ImGui.Text($"Saddlebag: {count.Saddlebag}");
             ImGui.Text($"Retainers: {count.Retainers}");
             ImGui.TextDisabled("Saddlebag and retainers are counted as of the last time they were opened");
             if (iconHovered)
                 ImGui.TextDisabled("Click the icon to link this totem in chat");
-            ImGui.EndTooltip();
         }
     }
 }

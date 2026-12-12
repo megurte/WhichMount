@@ -33,7 +33,7 @@ public class MountItemMap : IPluginComponent, IInitializable
             TryAddToDictionaries(item);
         }
 
-        _pluginLog.Information($"Mount item map: {_itemByMount.Count} mounts have an unlock item");
+        _pluginLog.Debug($"Mount item map: {_itemByMount.Count} mounts have an unlock item");
     }
 
     private void TryAddToDictionaries(Item item)

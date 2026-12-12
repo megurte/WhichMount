@@ -1,7 +1,7 @@
-using Dalamud.Interface.Utility;
-using Dalamud.Plugin;
-using FFXIVClientStructs.FFXIV.Common.Math;
+using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
+using Dalamud.Interface.Windowing;
 using WhichMount.ComponentInjector;
 
 namespace WhichMount.UI;
@@ -9,72 +9,66 @@ namespace WhichMount.UI;
 #pragma warning disable CA1416
 
 [InjectFields]
-public class MountListWindow : DalamudWindow, IPluginComponent, IInitializable
+public class MountListWindow : Window, IPluginComponent, IInitializable
 {
-    [Inject] private IDalamudPluginInterface _pluginInterface;
+    private const string Title = "WhichMount List";
+    private const float Width = 1400f;
+
     [Inject] private MountDatabaseTab _databaseTab;
     [Inject] private MountTracksTab _tracksTab;
     [Inject] private MountChatLinks _chatLinks;
 
-    private bool _isOpen;
     private bool _selectDatabaseTab;
+
+    public MountListWindow() : base(Title, ImGuiWindowFlags.NoCollapse)
+    {
+        Size = new Vector2(Width, 620);
+        SizeCondition = ImGuiCond.FirstUseEver;
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(Width, 175),
+            MaximumSize = new Vector2(Width, float.MaxValue),
+        };
+    }
 
     public void Initialize()
     {
-        _pluginInterface.UiBuilder.Draw += Draw;
         _chatLinks.OpenDatabaseRequested = OpenDatabase;
     }
-
-    public void Show() => _isOpen = true;
 
     public void OpenDatabase(string searchTerm)
     {
         _databaseTab.SetSearch(searchTerm);
         _selectDatabaseTab = true;
-        _isOpen = true;
+        IsOpen = true;
+        BringToFront();
     }
 
     public override void Draw()
     {
-        if (!_isOpen)
+        using var tabBar = ImRaii.TabBar("##MountListTabs");
+        if (!tabBar)
             return;
 
-        var scale = ImGuiHelpers.GlobalScale;
-        ImGui.SetNextWindowSizeConstraints(new Vector2(1400 * scale, 175 * scale), new Vector2(1400 * scale, float.MaxValue));
-        ImGui.SetNextWindowSize(new Vector2(1400 * scale, 620 * scale), ImGuiCond.FirstUseEver);
+        var databaseTabFlags = _selectDatabaseTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
+        _selectDatabaseTab = false;
 
-        if (ImGui.Begin("WhichMount List", ref _isOpen, ImGuiWindowFlags.NoCollapse))
-            DrawTabs();
-
-        ImGui.End();
-    }
-
-    private void DrawTabs()
-    {
-        if (ImGui.BeginTabBar("##MountListTabs"))
+        using (var tab = ImRaii.TabItem("Mount Database", databaseTabFlags))
         {
-            var databaseTabFlags = _selectDatabaseTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-            _selectDatabaseTab = false;
-
-            if (ImGui.BeginTabItem("Mount Database", databaseTabFlags))
-            {
+            if (tab)
                 _databaseTab.Draw();
-                ImGui.EndTabItem();
-            }
+        }
 
-            if (ImGui.BeginTabItem("Mounts Track"))
-            {
+        using (var tab = ImRaii.TabItem("Mounts Track"))
+        {
+            if (tab)
                 _tracksTab.Draw();
-                ImGui.EndTabItem();
-            }
-
-            ImGui.EndTabBar();
         }
     }
 
     public void Release()
     {
-        _pluginInterface.UiBuilder.Draw -= Draw;
+        _chatLinks.OpenDatabaseRequested = null;
     }
 }
 

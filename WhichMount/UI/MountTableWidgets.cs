@@ -2,6 +2,7 @@ using Dalamud.Interface.Textures;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 using WhichMount.Models;
 using WhichMount.Utils;
 
@@ -57,9 +58,8 @@ public static class MountTableWidgets
         {
             CenterInColumn(msg);
         }
-        ImGui.PushStyleColor(ImGuiCol.Text, color);
-        ImGui.TextUnformatted(msg);
-        ImGui.PopStyleColor();
+        using (ImRaii.PushColor(ImGuiCol.Text, color))
+            ImGui.TextUnformatted(msg);
     }
 
     public static void AddWrappedTextColumn(string msg)
@@ -82,11 +82,12 @@ public static class MountTableWidgets
             return;
 
         ImGui.Dummy(new Vector2(0, ImGui.GetStyle().ItemSpacing.Y));
-        ImGui.BeginGroup();
-        ImGui.TextDisabled(ConvertedPriceLabel);
-        ImGui.SameLine();
-        ImGui.TextColored(Constants.ConvertedPriceColor, convertedPrice);
-        ImGui.EndGroup();
+        using (ImRaii.Group())
+        {
+            ImGui.TextDisabled(ConvertedPriceLabel);
+            ImGui.SameLine();
+            ImGui.TextColored(Constants.ConvertedPriceColor, convertedPrice);
+        }
 
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(ConvertedPriceTooltip);

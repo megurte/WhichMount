@@ -1,7 +1,8 @@
-﻿using System;
-using Dalamud.Plugin;
-using FFXIVClientStructs.FFXIV.Common.Math;
+using System;
+using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
+using Dalamud.Interface.Windowing;
 using WhichMount.ComponentInjector;
 
 namespace WhichMount.UI;
@@ -9,57 +10,41 @@ namespace WhichMount.UI;
 #pragma warning disable CA1416
 
 [InjectFields]
-public class ConfigWindow : DalamudWindow, IPluginComponent, IInitializable
+public class ConfigWindow : Window
 {
-    [Inject] private IDalamudPluginInterface _pluginInterface;
-    [Inject] private WhichMountPlugin _whichMountPlugin;
+    private const string Title = "Which Mount configuration";
+
     [Inject] private Configuration _configuration;
 
-    private bool _showConfig;
-    
-    public void Initialize()
+    public ConfigWindow() : base(Title, ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoResize)
     {
-        _pluginInterface.UiBuilder.Draw += Draw;
+        Size = new Vector2(294, 270);
+        SizeCondition = ImGuiCond.Always;
     }
 
-    public void Show() => _showConfig = true;
-    
     public override void Draw()
     {
-        if (!_showConfig) return;
-        DrawWindow();
-    }
-
-    private void DrawWindow()
-    {
-        ImGui.SetNextWindowSize(new Vector2(294, 270), ImGuiCond.Always);
-        if (!ImGui.Begin($"{_whichMountPlugin.Name} configuration", ref _showConfig, ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoResize))
+        using var tabBar = ImRaii.TabBar("##WhichMountTabs");
+        if (!tabBar)
             return;
 
-        if (ImGui.BeginTabBar("##WhichMountTabs"))
+        using (var tab = ImRaii.TabItem("Context Menu"))
         {
-            if (ImGui.BeginTabItem("Context Menu"))
-            {
+            if (tab)
                 DrawContextMenuTab();
-                ImGui.EndTabItem();
-            }
-
-            if (ImGui.BeginTabItem("Database Window"))
-            {
-                DrawDatabaseTab();
-                ImGui.EndTabItem();
-            }
-
-            if (ImGui.BeginTabItem("Tooltip"))
-            {
-                DrawTooltipTab();
-                ImGui.EndTabItem();
-            }
-
-            ImGui.EndTabBar();
         }
 
-        ImGui.End();
+        using (var tab = ImRaii.TabItem("Database Window"))
+        {
+            if (tab)
+                DrawDatabaseTab();
+        }
+
+        using (var tab = ImRaii.TabItem("Tooltip"))
+        {
+            if (tab)
+                DrawTooltipTab();
+        }
     }
 
     private void DrawContextMenuTab()
@@ -102,11 +87,6 @@ public class ConfigWindow : DalamudWindow, IPluginComponent, IInitializable
             setValue(value);
             _configuration.Save();
         }
-    }
-
-    public void Release()
-    {
-        _pluginInterface.UiBuilder.Draw -= Draw;
     }
 }
 

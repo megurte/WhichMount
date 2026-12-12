@@ -5,6 +5,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Common.Math;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 using WhichMount.ComponentInjector;
 using WhichMount.Models;
 using WhichMount.Utils;
@@ -191,7 +192,8 @@ public class MountDatabaseTab : IInitializable
         ImGui.Text($"{label}:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
-        if (!ImGui.BeginCombo(id, value.ToString()))
+        using var combo = ImRaii.Combo(id, value.ToString());
+        if (!combo)
             return;
 
         foreach (var option in Enum.GetValues<ToggleFilterState>())
@@ -199,8 +201,6 @@ public class MountDatabaseTab : IInitializable
             if (ImGui.Selectable(option.ToString(), option == value))
                 value = option;
         }
-
-        ImGui.EndCombo();
     }
 
     private void DrawCategoryDropdown()
@@ -208,7 +208,8 @@ public class MountDatabaseTab : IInitializable
         ImGui.Text("Category:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(180 * ImGuiHelpers.GlobalScale);
-        if (!ImGui.BeginCombo("##CategoryFilter", _categories[_categoryIndex]))
+        using var combo = ImRaii.Combo("##CategoryFilter", _categories[_categoryIndex]);
+        if (!combo)
             return;
 
         for (var i = 0; i < _categories.Length; i++)
@@ -216,8 +217,6 @@ public class MountDatabaseTab : IInitializable
             if (ImGui.Selectable(_categories[i], i == _categoryIndex))
                 _categoryIndex = i;
         }
-
-        ImGui.EndCombo();
     }
 
     private void DrawSearchBar()
@@ -240,19 +239,18 @@ public class MountDatabaseTab : IInitializable
         var flags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY;
         var tableSize = new Vector2(-1, ImGui.GetContentRegionAvail().Y);
 
-        if (ImGui.BeginTable("MountsTable", columnCount, flags, tableSize))
-        {
-            ImGui.TableSetupScrollFreeze(0, 1);
+        using var table = ImRaii.Table("MountsTable", columnCount, flags, tableSize);
+        if (!table)
+            return;
 
-            SetupTableColumns();
+        ImGui.TableSetupScrollFreeze(0, 1);
 
-            DrawTableHeaders();
+        SetupTableColumns();
 
-            foreach (var mount in filtered)
-                DrawTableRow(mount);
+        DrawTableHeaders();
 
-            ImGui.EndTable();
-        }
+        foreach (var mount in filtered)
+            DrawTableRow(mount);
     }
 
     private void DrawTableRow(MountModel mount)
@@ -373,24 +371,22 @@ public class MountDatabaseTab : IInitializable
         ImGui.Text("Sort by:");
         ImGui.SameLine();
 
-        ImGui.PushItemWidth(150);
-        var sortTypeStr = _sortType.ToString();
-        if (ImGui.BeginCombo("##SortType", sortTypeStr))
-        {
-            foreach (var type in Enum.GetValues<SortType>())
-            {
-                var isSelected = type == _sortType;
-                if (ImGui.Selectable(type.ToString(), isSelected))
-                {
-                    _sortType = type;
-                    SortMounts();
-                }
+        ImGui.SetNextItemWidth(150);
+        using var combo = ImRaii.Combo("##SortType", _sortType.ToString());
+        if (!combo)
+            return;
 
-                if (isSelected)
-                    ImGui.SetItemDefaultFocus();
+        foreach (var type in Enum.GetValues<SortType>())
+        {
+            var isSelected = type == _sortType;
+            if (ImGui.Selectable(type.ToString(), isSelected))
+            {
+                _sortType = type;
+                SortMounts();
             }
 
-            ImGui.EndCombo();
+            if (isSelected)
+                ImGui.SetItemDefaultFocus();
         }
     }
 
@@ -401,18 +397,19 @@ public class MountDatabaseTab : IInitializable
 
         ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
         var selected = _storePrices.Selected;
-        if (ImGui.BeginCombo("##StoreCurrency", selected?.Label ?? "None"))
+        using (var combo = ImRaii.Combo("##StoreCurrency", selected?.Label ?? "None"))
         {
-            if (ImGui.Selectable("None", selected == null))
-                _storePrices.Select(null);
-
-            foreach (var currency in Currencies.All)
+            if (combo)
             {
-                if (ImGui.Selectable(currency.Label, currency == selected))
-                    _storePrices.Select(currency);
-            }
+                if (ImGui.Selectable("None", selected == null))
+                    _storePrices.Select(null);
 
-            ImGui.EndCombo();
+                foreach (var currency in Currencies.All)
+                {
+                    if (ImGui.Selectable(currency.Label, currency == selected))
+                        _storePrices.Select(currency);
+                }
+            }
         }
 
         if (ImGui.IsItemHovered())
@@ -425,21 +422,18 @@ public class MountDatabaseTab : IInitializable
         ImGui.SameLine();
 
         ImGui.SetNextItemWidth(150);
-        if (ImGui.BeginCombo("##ExpansionFilter", ExpansionFilters[_expansionIndex].Label))
+        using var combo = ImRaii.Combo("##ExpansionFilter", ExpansionFilters[_expansionIndex].Label);
+        if (!combo)
+            return;
+
+        for (var i = 0; i < ExpansionFilters.Length; i++)
         {
-            for (var i = 0; i < ExpansionFilters.Length; i++)
-            {
-                var isSelected = i == _expansionIndex;
-                if (ImGui.Selectable(ExpansionFilters[i].Label, isSelected))
-                {
-                    _expansionIndex = i;
-                }
+            var isSelected = i == _expansionIndex;
+            if (ImGui.Selectable(ExpansionFilters[i].Label, isSelected))
+                _expansionIndex = i;
 
-                if (isSelected)
-                    ImGui.SetItemDefaultFocus();
-            }
-
-            ImGui.EndCombo();
+            if (isSelected)
+                ImGui.SetItemDefaultFocus();
         }
     }
 }
